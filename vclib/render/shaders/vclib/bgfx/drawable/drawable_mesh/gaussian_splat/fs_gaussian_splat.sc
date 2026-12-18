@@ -5,7 +5,7 @@
 // v. 2.0. If a copy of the MPL was not distributed with this file, You can
 // obtain one at https://mozilla.org/MPL/2.0/.
 
-// $input v_color
+$input v_color
 
 #include <vclib/bgfx/shaders_common.sh>
 
@@ -13,7 +13,7 @@
 
 void main()
 {
-    vec4 color = vec4(1.0, 0.0, 1.0, 1.0); //v_color;
+    vec4 color = v_color;
 
     gl_FragColor = color;
 }

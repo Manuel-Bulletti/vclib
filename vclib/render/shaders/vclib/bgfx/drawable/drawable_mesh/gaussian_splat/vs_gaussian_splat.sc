@@ -5,14 +5,19 @@
 // v. 2.0. If a copy of the MPL was not distributed with this file, You can
 // obtain one at https://mozilla.org/MPL/2.0/.
 
-// $output v_color
+$output v_color
+
+uniform vec4 u_shDegreeAndCoeffsCount;
 
 #include <vclib/bgfx/shaders_common.sh>
 
 BUFFER_RAW_RO(pointsBuffer, 0); // 3D point positions
 DECLARE_FETCH_VEC3(fetchPosition, pointsBuffer)
 
-// TODO 3dgs: other buffers here...
+BUFFER_RAW_RO(shCoeffsBuffer, 1);
+DECLARE_FETCH_VEC3(fetchCoeff, shCoeffsBuffer)
+
+BUFFER_RAW_RO(shapeBuffer, 2);
 
 #define WIDTH 4.0 // TODO 3dgs: make this configurable
 
@@ -41,5 +46,7 @@ void main()
 
     gl_Position = pos + offset;
 
-    // v_color = ... TODO 3dgs: set the color for the Gaussian splat
+    v_color = vec4(
+        fetchCoeff(pointIndex * int(u_shDegreeAndCoeffsCount.y) / 3u),
+        rawLoadFloat(shapeBuffer, pointIndex * 8u + 7u));
 }

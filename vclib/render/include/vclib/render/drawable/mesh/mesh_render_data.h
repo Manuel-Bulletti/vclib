@@ -754,6 +754,16 @@ protected:
     {
     }
 
+    //TODO COMMENT
+    void setVertexGaussianSplatSHCoeffsBuffer([[maybe_unused]] const MeshConcept auto& mesh)
+    {
+    }
+
+    //TODO COMMENT
+    void setVertexGaussianSplatShapeBuffer([[maybe_unused]] const MeshConcept auto& mesh)
+    {
+    }
+
     /**
      * @brief Function that sets the content of wedge texture coordinates buffer
      * and sends the data to the GPU.
@@ -1106,6 +1116,19 @@ private:
                 if (btu[toUnderlying(VERT_TANGENT)]) {
                     // vertex buffer (tangent)
                     self.setVertexTangentsBuffer(mesh);
+                }
+            }
+        }
+
+        if constexpr (HasGaussianSplat<MeshType>) {
+            if (mesh.isVertexGaussianSplatAvailable()) {
+                if (btu[toUnderlying(VERT_GAUSSIAN_SPLAT_SH_COEFFS)]) {
+                    // vertex buffer (guassian splat sh coeffs)
+                    self.setVertexGaussianSplatSHCoeffsBuffer(mesh);
+                }
+                if (btu[toUnderlying(VERT_GAUSSIAN_SPLAT_SHAPE)]) {
+                    // vertex buffer (gaussian splat shape)
+                    self.setVertexGaussianSplatShapeBuffer(mesh);
                 }
             }
         }

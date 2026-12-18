@@ -17,6 +17,7 @@
 #include <vclib/bgfx/drawable/drawable_environment.h>
 #include <vclib/bgfx/drawable/mesh/mesh_render_buffers.h>
 #include <vclib/bgfx/drawable/uniforms/mesh_render_settings_uniforms.h>
+#include <vclib/bgfx/drawable/uniforms/gaussian_splat_uniforms.h>
 
 #include <bgfx/bgfx.h>
 
@@ -300,8 +301,11 @@ public:
             bgfx::setTransform(model.data());
             if (settings.renderMode == RenderMode::GAUSSIAN_SPLAT) {
                 mMRB.bindGaussianSplatBuffers(); // TODO 3dgs: check
-                // TODO 3dgs: bind uniforms, to be added
-                bgfx::setState(state); // TODO 3dgs: check
+
+                GaussianSplatUniforms::set(*this);
+                bindUniforms();
+
+                bgfx::setState(state, 1); // TODO 3dgs: check
                 bgfx::setVertexCount(MeshType::vertexCount() * 6);
                 bgfx::submit(
                         settings.viewId,
@@ -376,6 +380,7 @@ protected:
     {
         MeshRenderSettingsUniforms::bind();
         DrawableMeshUniforms::bind();
+        GaussianSplatUniforms::bind();
     }
 
     /**

@@ -16,10 +16,13 @@
 #include <vclib/bgfx/context.h>
 #include <vclib/bgfx/drawable/uniforms/drawable_mesh_uniforms.h>
 #include <vclib/bgfx/drawable/uniforms/material_uniforms.h>
+#include <vclib/bgfx/drawable/uniforms/gaussian_splat_uniforms.h>
 #include <vclib/bgfx/primitives/lines.h>
 #include <vclib/bgfx/primitives/points.h>
 #include <vclib/bgfx/static_uniform.h>
 #include <vclib/bgfx/texture.h>
+
+#include <vclib/algorithms/mesh/stat/gaussian_splat.h>
 
 #include <vclib/render/drawable/mesh/mesh_render_data.h>
 #include <vclib/render/drawable/mesh/mesh_render_settings.h>
@@ -49,6 +52,8 @@ class MeshRenderBuffers : public MeshRenderData
     VertexBuffer mVertexUVBuffer;
     VertexBuffer mVertexWedgeUVBuffer;
     VertexBuffer mVertexTangentsBuffer;
+    VertexBuffer mVertexGaussianSplatSHCoeffsBuffer;
+    VertexBuffer mVertexGaussianSplatShapeBuffer;
 
     Points mPoints;
 
@@ -114,6 +119,8 @@ public:
         swap(mVertexUVBuffer, other.mVertexUVBuffer);
         swap(mVertexWedgeUVBuffer, other.mVertexWedgeUVBuffer);
         swap(mVertexTangentsBuffer, other.mVertexTangentsBuffer);
+        swap(mVertexGaussianSplatSHCoeffsBuffer, other.mVertexGaussianSplatSHCoeffsBuffer);
+        swap(mVertexGaussianSplatShapeBuffer, other.mVertexGaussianSplatShapeBuffer);
         swap(mPoints, other.mPoints);
         swap(mTriangleIndexBuffer, other.mTriangleIndexBuffer);
         swap(mTriangleNormalBuffer, other.mTriangleNormalBuffer);
@@ -240,12 +247,27 @@ public:
             assert(stream < bgfx::getCaps()->limits.maxVertexStreams);
             mVertexWedgeUVBuffer.bind(stream++);
         }
+
+        if (mVertexGaussianSplatSHCoeffsBuffer.isValid()) {
+            // bgfx limitation
+            assert(stream < bgfx::getCaps()->limits.maxVertexStreams);
+            mVertexGaussianSplatSHCoeffsBuffer.bind(stream++);
+        }
+
+        if (mVertexGaussianSplatShapeBuffer.isValid()) {
+            // bgfx limitation
+            assert(stream < bgfx::getCaps()->limits.maxVertexStreams);
+            mVertexGaussianSplatShapeBuffer.bind(stream++);
+        }
     }
 
     void bindGaussianSplatBuffers() const
     {
-        // TODO 3dgs: bind other buffers needed for Gaussian splatting
-        mVertexPositionsBuffer.bindCompute(0, bgfx::Access::Read);
+        uint stream = 0;
+
+        mVertexPositionsBuffer.bindCompute(stream++, bgfx::Access::Read);
+        mVertexGaussianSplatSHCoeffsBuffer.bindCompute(stream++, bgfx::Access::Read);
+        mVertexGaussianSplatShapeBuffer.bindCompute(stream++, bgfx::Access::Read);
     }
 
     void bindIndexBuffers(
@@ -539,6 +561,41 @@ private:
             nv,
             bgfx::Attrib::Tangent,
             4,
+            PrimitiveType::FLOAT,
+            releaseFn);
+    }
+    void setVertexGaussianSplatSHCoeffsBuffer(const MeshType& mesh) // override
+    {
+        uint nv = Base::numVerts();
+
+        auto [buffer, releaseFn] =
+            Context::getAllocatedBufferAndReleaseFn<float>(nv * vertexGaussianSplatSHCoeffsCount(mesh));
+
+        vertexGaussianSplatSHCoeffsToBuffer(mesh, buffer);
+
+        mVertexGaussianSplatSHCoeffsBuffer.create(
+            buffer,
+            nv,
+            bgfx::Attrib::GaussianSplatSHCoeffs,
+            vertexGaussianSplatSHCoeffsCount(mesh),
+            PrimitiveType::FLOAT,
+            releaseFn);
+    }
+
+    void setVertexGaussianSplatShapeBuffer(const MeshType& mesh) // override
+    {
+        uint nv = Base::numVerts();
+
+        auto [buffer, releaseFn] =
+            Context::getAllocatedBufferAndReleaseFn<float>(nv * 8);
+
+        vertexGaussianSplatShapeToBuffer(mesh, buffer);
+
+        mVertexGaussianSplatShapeBuffer.create(
+            buffer,
+            nv,
+            bgfx::Attrib::GaussianSplatShape,
+            8,
             PrimitiveType::FLOAT,
             releaseFn);
     }
@@ -956,6 +1013,8 @@ private:
         points.setVertexNormals(nv, mrb.mVertexNormalsBuffer);
         points.setVertexColors(nv, mrb.mVertexColorsBuffer);
         points.setVertexSelection(nv, mrb.mSelection.vertexSelectionBuffer());
+        //TODO maybe? points.setVertexGaussianSplatSHCoeffs(nv, mrb.mVertexGaussianSplatSHCoeffsBuffer);
+        //TODO maybe? points.setVertexGaussianSplatShape(nv, mrb.mVertexGaussianSplatShapeBuffer);
     }
 };
 
