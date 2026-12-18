@@ -53,6 +53,8 @@ public:
         VERT_COLORS,
         VERT_TEXCOORDS,
         VERT_TANGENT,
+        VERT_GAUSSIAN_SPLAT_SH_COEFFS,
+        VERT_GAUSSIAN_SPLAT_SHAPE,
         VERT_SELECTION,
 
         TRIANGLES,
